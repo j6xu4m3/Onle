@@ -1,15 +1,10 @@
-import { currentQuest } from "./sample-data";
 import { gainSkillXp } from "./skill-rules";
-import {
-  GameState,
-  GrowthSummary,
-  Proof,
-  StatKey,
-} from "./types";
+import { GameState, GrowthSummary, Proof, StatKey } from "./types";
 
-// Player XP granted per cleared real-world quest. This is the ONLY way the
-// character grows: there is no in-app action that raises stats or XP.
+// 每完成一個現實任務獲得的宿主經驗值。
+// 這是角色成長「唯一」的途徑：App 內沒有任何操作能提升屬性或經驗。
 export const QUEST_PLAYER_XP = 5;
+export const ALL_CLEAR_BONUS_XP = 5;
 export const PLAYER_XP_PER_LEVEL = 10;
 export const BASE_MAX_HP = 20;
 export const MAX_HP_PER_LEVEL = 2;
@@ -22,12 +17,18 @@ export function maxHpForLevel(level: number): number {
   return BASE_MAX_HP + (level - 1) * MAX_HP_PER_LEVEL;
 }
 
-// Applies the growth from one real-world quest completion: stat gains,
-// skill XP (which may unlock or level up a passive skill), and player XP.
-// Marks the quest completed, advances to the next quest, and arms the
-// dice battle gate.
-export function applyQuestGrowth(state: GameState, proof: Proof): GameState {
-  const quest = currentQuest(state);
+// 套用一次現實任務完成的成長：屬性成長、技能 XP（可能習得或升級被動技能）、
+// 宿主 XP，並發給一把「挑戰鑰匙」。今日任務全數完成另有額外獎勵。
+export function applyQuestGrowth(
+  state: GameState,
+  questId: string,
+  proof: Proof
+): GameState {
+  const questIndex = state.dailyQuests.findIndex((q) => q.id === questId);
+  const quest = state.dailyQuests[questIndex];
+  if (!quest || quest.completed) {
+    return state;
+  }
   const player = state.player;
 
   const stats = { ...player.stats };
@@ -57,7 +58,13 @@ export function applyQuestGrowth(state: GameState, proof: Proof): GameState {
     });
   }
 
-  const xp = player.xp + QUEST_PLAYER_XP;
+  const dailyQuests = state.dailyQuests.map((q, index) =>
+    index === questIndex ? { ...q, completed: true } : q
+  );
+  const allClear = dailyQuests.every((q) => q.completed);
+  const xpGained = QUEST_PLAYER_XP + (allClear ? ALL_CLEAR_BONUS_XP : 0);
+
+  const xp = player.xp + xpGained;
   const level = playerLevelForXp(xp);
   const playerLeveledUp = level > player.level;
   const maxHp = maxHpForLevel(level);
@@ -74,26 +81,24 @@ export function applyQuestGrowth(state: GameState, proof: Proof): GameState {
     skillLevelAfter,
     skillUnlocked,
     skillLeveledUp,
-    playerXpGained: QUEST_PLAYER_XP,
+    playerXpGained: xpGained,
     playerLeveledUp,
     playerLevel: level,
+    battleKeysGained: 1,
+    allClear,
+    allClearBonusXp: allClear ? ALL_CLEAR_BONUS_XP : 0,
   };
-
-  let quests = state.quests.map((q, index) =>
-    index === state.questIndex ? { ...q, completed: true } : q
-  );
-  // When the whole cycle is cleared, start a fresh cycle.
-  if (quests.every((q) => q.completed)) {
-    quests = quests.map((q) => ({ ...q, completed: false }));
-  }
 
   return {
     ...state,
     player: { ...player, stats, skills, xp, level, maxHp, hp },
-    quests,
-    questIndex: (state.questIndex + 1) % quests.length,
+    dailyQuests,
+    tagCounts: {
+      ...state.tagCounts,
+      [quest.tag]: (state.tagCounts[quest.tag] ?? 0) + 1,
+    },
+    battleKeys: state.battleKeys + 1,
     questsCompleted: state.questsCompleted + 1,
-    battleReady: true,
     lastGrowth: growth,
     lastProof: proof,
   };

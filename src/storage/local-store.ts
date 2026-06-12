@@ -1,17 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ensureDailyQuests, todayKey } from "../game/daily-quests";
 import { createInitialGameState } from "../game/sample-data";
 import { GameState } from "../game/types";
 
-const STORAGE_KEY = "solo-system/state/v1";
+const STORAGE_KEY = "solo-system/state/v2";
 
 export async function loadGameState(): Promise<GameState> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw) as GameState;
+      const parsed = JSON.parse(raw) as GameState;
+      // 簡單的版本檢查：缺少新欄位就視為舊資料，重新開始。
+      if (typeof parsed.awakened === "boolean" && Array.isArray(parsed.dailyQuests)) {
+        // 跨日自動刷新每日任務
+        const refreshed = ensureDailyQuests(parsed, todayKey());
+        if (refreshed !== parsed) {
+          await saveGameState(refreshed);
+        }
+        return refreshed;
+      }
     }
   } catch {
-    // Corrupt or unreadable state: fall through to a fresh game.
+    // 資料毀損：回到全新狀態。
   }
   return createInitialGameState();
 }

@@ -4,14 +4,13 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatRow } from "../src/components/StatRow";
 import { SystemButton } from "../src/components/SystemButton";
 import { SystemPanel } from "../src/components/SystemPanel";
-import { startBattle } from "../src/game/dice-battle";
 import { StatKey, STAT_LABELS } from "../src/game/types";
 import { useGameState } from "../src/storage/use-game-state";
 import { colors, spacing } from "../src/theme";
 
 export default function GrowthScreen() {
   const router = useRouter();
-  const { state, update } = useGameState();
+  const { state } = useGameState();
 
   if (!state) {
     return <View style={styles.container} />;
@@ -21,27 +20,24 @@ export default function GrowthScreen() {
   if (!growth) {
     return (
       <View style={[styles.container, styles.content]}>
-        <SystemPanel title="GROWTH RESULT">
-          <Text style={styles.body}>
-            No growth recorded yet. Complete a real-world quest first.
-          </Text>
+        <SystemPanel variant="notification" title="通　知">
+          <Text style={styles.body}>尚無成長紀錄。先完成一個現實任務吧。</Text>
         </SystemPanel>
-        <SystemButton label="VIEW QUEST" onPress={() => router.replace("/quest")} />
+        <SystemButton label="查看每日任務" onPress={() => router.replace("/quest")} />
       </View>
     );
   }
 
   const gains = Object.entries(growth.statGains) as [StatKey, number][];
 
-  const enterBattle = async () => {
-    await update({ ...state, battle: startBattle(state), battleReady: false });
-    router.replace("/battle");
-  };
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <SystemPanel title="QUEST CLEARED">
+      <SystemPanel variant="notification" title="任務完成">
+        <Text style={styles.judge}>完成判定⋯⋯通過</Text>
         <Text style={styles.questTitle}>{growth.questTitle}</Text>
+      </SystemPanel>
+
+      <SystemPanel title="成長報告">
         {gains.map(([stat, amount]) => (
           <StatRow
             key={stat}
@@ -50,46 +46,59 @@ export default function GrowthScreen() {
             gain={amount}
           />
         ))}
-        <StatRow label="PLAYER XP" value={state.player.xp} gain={growth.playerXpGained} />
+        <StatRow
+          label="宿主經驗"
+          value={state.player.xp}
+          gain={growth.playerXpGained}
+        />
         {growth.skillName ? (
           <Text style={styles.skillXp}>
-            {growth.skillName} XP +{growth.skillXpGained}
+            「{growth.skillName}」熟練度 +{growth.skillXpGained}
           </Text>
         ) : null}
+        <Text style={styles.keys}>獲得挑戰鑰匙 × {growth.battleKeysGained}</Text>
       </SystemPanel>
 
       {growth.skillUnlocked && growth.skillName ? (
-        <SystemPanel title="NEW PASSIVE SKILL LEARNED">
+        <SystemPanel variant="notification" title="技能習得">
           <Text style={styles.unlock}>
-            {growth.skillName} Lv.{growth.skillLevelAfter}
+            習得被動技能{"\n"}「{growth.skillName}」Lv.{growth.skillLevelAfter}
           </Text>
-          <Text style={styles.body}>
-            Your repeated real-world effort has become a permanent power.
-          </Text>
+          <Text style={styles.body}>你反覆的現實行動，已化為永久的力量。</Text>
         </SystemPanel>
       ) : growth.skillLeveledUp && growth.skillName ? (
-        <SystemPanel title="SKILL LEVEL UP">
+        <SystemPanel variant="notification" title="技能升級">
           <Text style={styles.unlock}>
-            {growth.skillName} Lv.{growth.skillLevelBefore} →{" "}
-            Lv.{growth.skillLevelAfter}
+            「{growth.skillName}」{"\n"}Lv.{growth.skillLevelBefore} → Lv.
+            {growth.skillLevelAfter}
           </Text>
         </SystemPanel>
       ) : null}
 
       {growth.playerLeveledUp ? (
-        <SystemPanel title="LEVEL UP">
-          <Text style={styles.unlock}>
-            You reached Lv.{growth.playerLevel}. Max HP increased and HP fully
-            restored.
+        <SystemPanel variant="notification" title="等級提升">
+          <Text style={styles.unlock}>Lv.{growth.playerLevel}</Text>
+          <Text style={styles.body}>生命上限提升，並已完全恢復。</Text>
+        </SystemPanel>
+      ) : null}
+
+      {growth.allClear ? (
+        <SystemPanel variant="notification" title="每日全清">
+          <Text style={styles.unlock}>今日任務全數完成！</Text>
+          <Text style={styles.body}>
+            額外獲得 {growth.allClearBonusXp} 點宿主經驗。
           </Text>
         </SystemPanel>
       ) : null}
 
-      {state.battleReady ? (
-        <SystemButton label="ENTER DICE BATTLE" onPress={enterBattle} />
+      {state.battleKeys > 0 ? (
+        <SystemButton
+          label={`開啟戰鬥之門（鑰匙 × ${state.battleKeys}）`}
+          onPress={() => router.replace("/battle")}
+        />
       ) : null}
       <SystemButton
-        label="BACK TO STATUS"
+        label="回到狀態視窗"
         variant="ghost"
         onPress={() => router.replace("/status")}
       />
@@ -105,11 +114,19 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
   },
+  judge: {
+    color: colors.success,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 2,
+    textAlign: "center",
+    marginBottom: spacing.sm,
+  },
   questTitle: {
     color: colors.text,
     fontSize: 16,
     fontWeight: "700",
-    marginBottom: spacing.md,
+    textAlign: "center",
   },
   skillXp: {
     color: colors.accent,
@@ -117,15 +134,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: spacing.md,
   },
+  keys: {
+    color: colors.gold,
+    fontSize: 14,
+    fontWeight: "700",
+    marginTop: spacing.sm,
+  },
   unlock: {
     color: colors.gold,
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "800",
-    marginBottom: spacing.xs,
+    textAlign: "center",
+    lineHeight: 28,
+    marginBottom: spacing.sm,
   },
   body: {
     color: colors.textDim,
     fontSize: 13,
-    lineHeight: 19,
+    textAlign: "center",
+    lineHeight: 20,
   },
 });

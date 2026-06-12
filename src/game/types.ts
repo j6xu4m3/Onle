@@ -1,5 +1,5 @@
-// Core domain types for Solo System.
-// Real-world quest completion is the only source of character growth.
+// Solo System 核心型別。
+// 現實世界的任務完成，是角色成長唯一的來源。
 
 export type StatKey = "str" | "vit" | "focus" | "craft" | "will" | "charisma";
 
@@ -13,12 +13,12 @@ export const STAT_KEYS: StatKey[] = [
 ];
 
 export const STAT_LABELS: Record<StatKey, string> = {
-  str: "STR",
-  vit: "VIT",
-  focus: "FOCUS",
-  craft: "CRAFT",
-  will: "WILL",
-  charisma: "CHA",
+  str: "力量",
+  vit: "體力",
+  focus: "專注",
+  craft: "創造",
+  will: "意志",
+  charisma: "魅力",
 };
 
 export type QuestTag =
@@ -30,6 +30,17 @@ export type QuestTag =
   | "recovery"
   | "planning"
   | "learning";
+
+export const TAG_LABELS: Record<QuestTag, string> = {
+  pushups: "力量鍛鍊",
+  workout: "體能訓練",
+  writing: "寫作",
+  coding: "程式",
+  sales: "人際與業務",
+  recovery: "作息與恢復",
+  planning: "計畫與執行",
+  learning: "學習",
+};
 
 export type SkillEffect = {
   type: "dice_bonus" | "stat_bonus" | "damage_reduction";
@@ -95,7 +106,7 @@ export type BattleResult = {
   enemyDefeated: boolean;
 };
 
-// One resolved battle round: the player's attack plus the enemy counterattack.
+// 一個完整回合：宿主的攻擊 + 敵人的反擊。
 export type RoundLog = BattleResult & {
   round: number;
   statUsed: StatKey;
@@ -132,7 +143,7 @@ export type AttackOption = {
   skillName?: string;
 };
 
-// What a single real-world quest completion granted.
+// 一次現實任務完成所帶來的成長。
 export type GrowthSummary = {
   questId: string;
   questTitle: string;
@@ -147,16 +158,32 @@ export type GrowthSummary = {
   playerXpGained: number;
   playerLeveledUp: boolean;
   playerLevel: number;
+  battleKeysGained: number;
+  // 今日任務全數完成的額外獎勵
+  allClear: boolean;
+  allClearBonusXp: number;
+};
+
+// 覺醒時系統對宿主的初步了解。
+export type HunterProfile = {
+  name: string;
+  focusTags: QuestTag[]; // 宿主選擇優先強化的方向（1–2 項）
 };
 
 export type GameState = {
+  awakened: boolean;
+  profile: HunterProfile | null;
   player: Player;
-  quests: RealQuest[];
-  questIndex: number;
+  // 每日任務
+  dayKey: string; // 此批每日任務所屬日期 YYYY-MM-DD
+  dayNumber: number; // 覺醒後的第幾天，驅動任務輪替
+  dailyQuests: RealQuest[];
+  // 系統對宿主行動模式的觀測（各類任務完成次數）
+  tagCounts: Partial<Record<QuestTag, number>>;
+  // 完成現實任務獲得「挑戰鑰匙」，開啟戰鬥之門
+  battleKeys: number;
   questsCompleted: number;
   battlesWon: number;
-  // True only after a real quest was completed; gates entry into dice battle.
-  battleReady: boolean;
   battle: BattleState | null;
   lastGrowth: GrowthSummary | null;
   lastBattle: BattleOutcome | null;

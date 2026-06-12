@@ -1,34 +1,42 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { RealQuest, StatKey, STAT_LABELS } from "../game/types";
+import { RealQuest, StatKey, STAT_LABELS, TAG_LABELS } from "../game/types";
 import { colors, spacing } from "../theme";
 
 type Props = {
   quest: RealQuest;
   skillName?: string;
+  compact?: boolean;
 };
 
-export function QuestCard({ quest, skillName }: Props) {
+export function QuestCard({ quest, skillName, compact = false }: Props) {
   const gains = Object.entries(quest.statGains) as [StatKey, number][];
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.tag}>REAL WORLD QUEST · {quest.tag.toUpperCase()}</Text>
+    <View style={[styles.card, quest.completed && styles.completed]}>
+      <View style={styles.tagRow}>
+        <Text style={styles.tag}>{TAG_LABELS[quest.tag]}</Text>
+        {quest.completed ? <Text style={styles.done}>✓ 已完成</Text> : null}
+      </View>
       <Text style={styles.title}>{quest.title}</Text>
-      <Text style={styles.description}>{quest.description}</Text>
-      <Text style={styles.minimum}>Minimum: {quest.minimumCompletion}</Text>
+      {!compact ? (
+        <>
+          <Text style={styles.description}>{quest.description}</Text>
+          <Text style={styles.minimum}>最低標準：{quest.minimumCompletion}</Text>
+        </>
+      ) : null}
       <View style={styles.chips}>
         {gains.map(([stat, amount]) => (
           <View key={stat} style={styles.chip}>
             <Text style={styles.chipText}>
-              +{amount} {STAT_LABELS[stat]}
+              {STAT_LABELS[stat]} +{amount}
             </Text>
           </View>
         ))}
         {skillName ? (
           <View style={[styles.chip, styles.skillChip]}>
             <Text style={[styles.chipText, styles.skillChipText]}>
-              +{quest.skillXpGain} {skillName} XP
+              {skillName} 熟練 +{quest.skillXpGain}
             </Text>
           </View>
         ) : null}
@@ -41,16 +49,31 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderColor: colors.accentDim,
-    borderRadius: 6,
+    borderRadius: 8,
     padding: spacing.md,
-    backgroundColor: "#0E1528",
+    backgroundColor: colors.panelInner,
+    marginBottom: spacing.sm,
+  },
+  completed: {
+    opacity: 0.55,
+    borderColor: colors.panelBorder,
+  },
+  tagRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.xs,
   },
   tag: {
     color: colors.accent,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-    marginBottom: spacing.xs,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 2,
+  },
+  done: {
+    color: colors.success,
+    fontSize: 12,
+    fontWeight: "800",
   },
   title: {
     color: colors.text,
@@ -61,6 +84,7 @@ const styles = StyleSheet.create({
   description: {
     color: colors.textDim,
     fontSize: 13,
+    lineHeight: 19,
     marginBottom: spacing.xs,
   },
   minimum: {

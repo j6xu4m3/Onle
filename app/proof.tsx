@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Pressable,
@@ -11,13 +11,13 @@ import {
 import { SystemButton } from "../src/components/SystemButton";
 import { SystemPanel } from "../src/components/SystemPanel";
 import { applyQuestGrowth } from "../src/game/growth-rules";
-import { currentQuest } from "../src/game/sample-data";
 import { Proof } from "../src/game/types";
 import { useGameState } from "../src/storage/use-game-state";
 import { colors, spacing } from "../src/theme";
 
 export default function ProofScreen() {
   const router = useRouter();
+  const { questId } = useLocalSearchParams<{ questId?: string }>();
   const { state, update } = useGameState();
   const [confirmed, setConfirmed] = useState(false);
   const [note, setNote] = useState("");
@@ -27,7 +27,18 @@ export default function ProofScreen() {
     return <View style={styles.container} />;
   }
 
-  const quest = currentQuest(state);
+  const quest = state.dailyQuests.find((q) => q.id === questId && !q.completed);
+
+  if (!quest) {
+    return (
+      <View style={[styles.container, styles.content]}>
+        <SystemPanel variant="notification" title="通　知">
+          <Text style={styles.prompt}>找不到可回報的任務，或任務已完成。</Text>
+        </SystemPanel>
+        <SystemButton label="回到每日任務" onPress={() => router.replace("/quest")} />
+      </View>
+    );
+  }
 
   const submit = async () => {
     if (!confirmed || submitting) {
@@ -40,7 +51,7 @@ export default function ProofScreen() {
       note: note.trim() || undefined,
       submittedAt: new Date().toISOString(),
     };
-    await update(applyQuestGrowth(state, proof));
+    await update(applyQuestGrowth(state, quest.id, proof));
     router.replace("/growth");
   };
 
@@ -50,7 +61,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <SystemPanel title="SUBMIT PROOF">
+      <SystemPanel variant="notification" title="完成回報">
         <Text style={styles.questTitle}>{quest.title}</Text>
         <Text style={styles.prompt}>{quest.proofPrompt}</Text>
 
@@ -62,7 +73,7 @@ export default function ProofScreen() {
             {confirmed ? <Text style={styles.checkmark}>✓</Text> : null}
           </View>
           <Text style={styles.checkboxLabel}>
-            I completed this quest in the real world.
+            我已在「現實世界」完成了這個任務。
           </Text>
         </Pressable>
 
@@ -70,19 +81,19 @@ export default function ProofScreen() {
           style={styles.input}
           value={note}
           onChangeText={setNote}
-          placeholder="Optional note: how did it go?"
+          placeholder="備註（選填）：過程如何？"
           placeholderTextColor={colors.textDim}
           multiline
         />
       </SystemPanel>
 
       <SystemButton
-        label="SUBMIT PROOF"
+        label="提交回報"
         onPress={submit}
         disabled={!confirmed || submitting}
       />
       <SystemButton
-        label="NOT DONE YET"
+        label="還沒完成，先返回"
         variant="ghost"
         onPress={() => router.back()}
       />
@@ -102,17 +113,20 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: "700",
+    textAlign: "center",
     marginBottom: spacing.xs,
   },
   prompt: {
     color: colors.textDim,
     fontSize: 13,
+    textAlign: "center",
     marginBottom: spacing.lg,
   },
   checkboxRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: spacing.lg,
+    alignSelf: "stretch",
   },
   checkbox: {
     width: 24,
@@ -125,11 +139,11 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   checkboxChecked: {
-    backgroundColor: "#13335C",
+    backgroundColor: "#0E2A50",
   },
   checkmark: {
     color: colors.accent,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   checkboxLabel: {
     color: colors.text,
@@ -145,5 +159,6 @@ const styles = StyleSheet.create({
     minHeight: 70,
     textAlignVertical: "top",
     fontSize: 13,
+    alignSelf: "stretch",
   },
 });

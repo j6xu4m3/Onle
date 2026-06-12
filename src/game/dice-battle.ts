@@ -21,17 +21,16 @@ export function rollD6(rng: Rng = Math.random): number {
   return Math.floor(rng() * 6) + 1;
 }
 
-const ATTACK_LABELS: Record<StatKey, string> = {
-  str: "Power Strike",
-  vit: "Bulwark Slam",
-  focus: "Focus Pierce",
-  craft: "Craft Surge",
-  will: "Will Break",
-  charisma: "Commanding Blow",
+export const ATTACK_LABELS: Record<StatKey, string> = {
+  str: "力量強擊",
+  vit: "體魄衝撞",
+  focus: "專注穿刺",
+  craft: "創造爆發",
+  will: "意志破擊",
+  charisma: "威壓震懾",
 };
 
-// One attack per stat. The dice bonus comes only from skills learned through
-// repeated real-world quests of the matching type.
+// 每個屬性對應一種戰技。擲骰加成只來自「反覆完成現實任務」習得的被動技能。
 export function getAttackOptions(player: Player): AttackOption[] {
   return STAT_KEYS.map((stat) => {
     const skill = player.skills.find(
@@ -47,6 +46,15 @@ export function getAttackOptions(player: Player): AttackOption[] {
   });
 }
 
+// 系統自動選擇宿主目前最強的戰技（屬性＋技能加成最高者）。
+export function pickBestAttack(player: Player): AttackOption {
+  return getAttackOptions(player).reduce((best, option) =>
+    option.statValue + option.skillBonus > best.statValue + best.skillBonus
+      ? option
+      : best
+  );
+}
+
 export function startBattle(state: GameState): BattleState {
   const enemy = enemyForBattle(state.battlesWon);
   return {
@@ -60,11 +68,22 @@ export function startBattle(state: GameState): BattleState {
   };
 }
 
-// Player attack total = d6 + selected stat + related skill bonus.
-// Enemy defense total = d6 + enemy defense.
-// Damage = max(1, player attack total - enemy defense total).
-// If the enemy survives, it counterattacks against a d6 + VIT/2 guard,
-// reduced further by damage_reduction passives.
+// 消耗一把挑戰鑰匙，開啟戰鬥之門。
+export function openBattleGate(state: GameState): GameState {
+  if (state.battle || state.battleKeys <= 0) {
+    return state;
+  }
+  return {
+    ...state,
+    battle: startBattle(state),
+    battleKeys: state.battleKeys - 1,
+  };
+}
+
+// 宿主攻擊總值 = d6 + 屬性 + 相關技能加成
+// 敵人防禦總值 = d6 + 敵人防禦
+// 傷害 = max(1, 攻擊總值 - 防禦總值)
+// 敵人若存活則反擊：對上 d6 + 體力/2 的防禦，再扣除減傷被動。
 export function resolveBattleRound(
   player: Player,
   battle: BattleState,
@@ -134,8 +153,8 @@ export function buildBattleOutcome(player: Player, battle: BattleState): BattleO
   };
 }
 
-// Closes the battle and records the outcome. The player recovers after the
-// trial; battles never grant stats or skill XP — only real quests do.
+// 結束戰鬥並記錄結果。試煉後宿主會恢復；
+// 戰鬥永遠不會給予屬性或技能 XP——只有現實任務可以。
 export function finishBattle(state: GameState): GameState {
   if (!state.battle || !state.battle.finished) {
     return state;

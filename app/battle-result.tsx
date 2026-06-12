@@ -1,11 +1,9 @@
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { QuestCard } from "../src/components/QuestCard";
 import { StatRow } from "../src/components/StatRow";
 import { SystemButton } from "../src/components/SystemButton";
 import { SystemPanel } from "../src/components/SystemPanel";
-import { currentQuest } from "../src/game/sample-data";
 import { useGameState } from "../src/storage/use-game-state";
 import { colors, spacing } from "../src/theme";
 
@@ -21,52 +19,51 @@ export default function BattleResultScreen() {
   if (!outcome) {
     return (
       <View style={[styles.container, styles.content]}>
-        <SystemPanel title="BATTLE RESULT">
-          <Text style={styles.body}>No battle recorded yet.</Text>
+        <SystemPanel variant="notification" title="通　知">
+          <Text style={styles.body}>尚無戰鬥紀錄。</Text>
         </SystemPanel>
-        <SystemButton
-          label="BACK TO STATUS"
-          onPress={() => router.replace("/status")}
-        />
+        <SystemButton label="回到狀態視窗" onPress={() => router.replace("/status")} />
       </View>
     );
   }
 
-  const nextQuest = currentQuest(state);
-  const nextQuestSkill = state.player.skills.find(
-    (s) => s.id === nextQuest.skillXpTargetId
-  );
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <SystemPanel title={outcome.victory ? "VICTORY" : "DEFEAT"}>
+      <SystemPanel
+        variant="notification"
+        title={outcome.victory ? "討伐完成" : "敗　北"}
+      >
         <Text style={outcome.victory ? styles.victory : styles.defeat}>
           {outcome.victory
-            ? `${outcome.enemyName} defeated!`
-            : `${outcome.enemyName} won this time.`}
+            ? `「${outcome.enemyName}」已被討伐！`
+            : `這次敗給了「${outcome.enemyName}」。`}
         </Text>
-        <StatRow label="ROUNDS" value={outcome.rounds} />
-        <StatRow label="DAMAGE DEALT" value={outcome.damageDealt} />
-        <StatRow label="DAMAGE TAKEN" value={outcome.damageTaken} />
-        <StatRow label="PLAYER LEVEL" value={state.player.level} />
-        <StatRow label="PLAYER XP" value={state.player.xp} />
       </SystemPanel>
 
-      <SystemPanel title="NEXT UNLOCK">
+      <SystemPanel title="戰鬥紀錄">
+        <StatRow label="回合數" value={outcome.rounds} />
+        <StatRow label="造成傷害" value={outcome.damageDealt} />
+        <StatRow label="受到傷害" value={outcome.damageTaken} />
+        <StatRow label="剩餘挑戰鑰匙" value={`× ${state.battleKeys}`} />
+      </SystemPanel>
+
+      <SystemPanel title="系統提示">
         <Text style={styles.body}>{outcome.nextUnlock}</Text>
         <Text style={styles.hint}>
-          Battles never grow your character. Only real-world quests do — your
-          power here is the memory of real effort.
+          戰鬥不會讓角色變強。你在這裡揮出的每一分力量，
+          都是現實中行動的記憶——想變強，就回到現實完成任務。
         </Text>
       </SystemPanel>
 
-      <SystemPanel title="NEXT REAL QUEST">
-        <QuestCard quest={nextQuest} skillName={nextQuestSkill?.name} />
-      </SystemPanel>
-
-      <SystemButton label="NEXT QUEST" onPress={() => router.replace("/quest")} />
+      {state.battleKeys > 0 ? (
+        <SystemButton
+          label={`再戰一場（鑰匙 × ${state.battleKeys}）`}
+          onPress={() => router.replace("/battle")}
+        />
+      ) : null}
+      <SystemButton label="查看每日任務" onPress={() => router.replace("/quest")} />
       <SystemButton
-        label="BACK TO STATUS"
+        label="回到狀態視窗"
         variant="ghost"
         onPress={() => router.replace("/status")}
       />
@@ -86,18 +83,18 @@ const styles = StyleSheet.create({
     color: colors.gold,
     fontSize: 18,
     fontWeight: "800",
-    marginBottom: spacing.md,
+    textAlign: "center",
   },
   defeat: {
     color: colors.danger,
     fontSize: 18,
     fontWeight: "800",
-    marginBottom: spacing.md,
+    textAlign: "center",
   },
   body: {
     color: colors.text,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   hint: {
     color: colors.textDim,

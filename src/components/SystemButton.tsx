@@ -55,8 +55,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   primary: {
-    backgroundColor: "#13335C",
+    backgroundColor: "#0E2A50",
     borderColor: colors.accent,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
   },
   ghost: {
     backgroundColor: "transparent",

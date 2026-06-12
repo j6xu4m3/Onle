@@ -25,16 +25,16 @@ export function SkillCard({ skill }: Props) {
           {skill.name}
         </Text>
         <Text style={[styles.level, locked && styles.levelLocked]}>
-          {locked ? "LOCKED" : `Lv.${skill.level}`}
+          {locked ? "未習得" : `Lv.${skill.level}`}
         </Text>
       </View>
       <Text style={styles.effect}>{describeSkillEffect(skill)}</Text>
       {maxed ? (
-        <Text style={styles.progress}>MAX LEVEL</Text>
+        <Text style={styles.progress}>已達最高等級</Text>
       ) : (
         <Text style={styles.progress}>
-          {xpInLevel} / {SKILL_XP_PER_LEVEL} XP · {xpToNextLevel(skill)} more real{" "}
-          {locked ? "quests to unlock" : "quests to level up"}
+          熟練度 {xpInLevel} / {SKILL_XP_PER_LEVEL} ・ 再完成 {xpToNextLevel(skill)}{" "}
+          次同類現實任務即可{locked ? "習得" : "升級"}
         </Text>
       )}
     </View>
@@ -45,13 +45,13 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderColor: colors.panelBorder,
-    borderRadius: 6,
+    borderRadius: 8,
     padding: spacing.md,
     marginBottom: spacing.sm,
-    backgroundColor: "#0E1528",
+    backgroundColor: colors.panelInner,
   },
   locked: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   header: {
     flexDirection: "row",
@@ -60,8 +60,9 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
+    letterSpacing: 1,
   },
   nameLocked: {
     color: colors.textDim,
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
   level: {
     color: colors.gold,
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   levelLocked: {
     color: colors.textDim,
